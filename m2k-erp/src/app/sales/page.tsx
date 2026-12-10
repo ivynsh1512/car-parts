@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import ErpShell from '@/components/ErpShell';
 import { formatINR } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { Plus, PackageCheck, FileCheck2 } from 'lucide-react';
 
 export default function SalesFulfillmentPage() {
@@ -14,7 +15,7 @@ export default function SalesFulfillmentPage() {
   const [msg, setMsg] = useState('');
 
   function load() {
-    fetch('/api/sales')
+    apiFetch('/api/sales')
       .then((r) => r.json())
       .then((d) => {
         setOrders(d.orders || []);
@@ -30,7 +31,7 @@ export default function SalesFulfillmentPage() {
 
   async function markPicked(challanId: string) {
     setMsg('');
-    const res = await fetch('/api/sales', {
+    const res = await apiFetch('/api/sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'pick_challan', challan_id: challanId, picker_name: 'Ramesh', cartons: 2 }),
@@ -43,7 +44,7 @@ export default function SalesFulfillmentPage() {
 
   async function convertToInvoice(challanId: string) {
     setMsg('');
-    const res = await fetch('/api/sales', {
+    const res = await apiFetch('/api/sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'convert_challan_invoice', challan_id: challanId }),

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getDb } from './db';
 
 const COOKIE_NAME = 'm2k_session';
@@ -62,8 +62,11 @@ export function verifySessionToken(token: string): { uid: string } | null {
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
+  const hdrs = await headers();
+  const authHeader = hdrs.get('authorization') || '';
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const store = await cookies();
-  const token = store.get(COOKIE_NAME)?.value;
+  const token = bearer || store.get(COOKIE_NAME)?.value;
   if (!token) return null;
   const verified = verifySessionToken(token);
   if (!verified) return null;

@@ -2,7 +2,8 @@ import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import fs from 'node:fs';
 
-const DB_DIR = path.join(process.cwd(), 'data');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DB_DIR = IS_SERVERLESS ? '/tmp' : path.join(process.cwd(), 'data');
 const DB_PATH = path.join(DB_DIR, 'm2k-erp.sqlite');
 
 declare global {
@@ -12,7 +13,7 @@ declare global {
 
 export function getDb(): DatabaseSync {
   if (global.__m2kDb) return global.__m2kDb;
-  if (!fs.existsSync(DB_DIR)) {
+  if (!IS_SERVERLESS && !fs.existsSync(DB_DIR)) {
     fs.mkdirSync(DB_DIR, { recursive: true });
   }
   const db = new DatabaseSync(DB_PATH);
@@ -177,10 +178,10 @@ function initSchema(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS sales_orders (
       id TEXT PRIMARY KEY,
       doc_no TEXT NOT NULL UNIQUE,
-      doc_type TEXT NOT NULL DEFAULT 'SO', -- SO | QUOTE | PROFORMA
+      doc_type TEXT NOT NULL DEFAULT 'SO',
       customer_id TEXT NOT NULL REFERENCES customers(id),
       salesperson_id TEXT NOT NULL REFERENCES users(id),
-      status TEXT NOT NULL DEFAULT 'OPEN', -- WAITING_APPROVAL | OPEN | CHALLANED | DONE | REJECTED | LOST | CANCELLED
+      status TEXT NOT NULL DEFAULT 'OPEN',
       hold_reason TEXT DEFAULT '',
       transport TEXT DEFAULT '',
       pf_charge REAL NOT NULL DEFAULT 0,
@@ -209,7 +210,7 @@ function initSchema(db: DatabaseSync) {
       challan_no TEXT NOT NULL UNIQUE,
       order_id TEXT REFERENCES sales_orders(id),
       customer_id TEXT NOT NULL REFERENCES customers(id),
-      status TEXT NOT NULL DEFAULT 'TO_PICK', -- TO_PICK | PICKED | INVOICED | CANCELLED
+      status TEXT NOT NULL DEFAULT 'TO_PICK',
       picker_name TEXT DEFAULT '',
       cartons INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL
@@ -229,7 +230,7 @@ function initSchema(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS invoices (
       id TEXT PRIMARY KEY,
       invoice_no TEXT NOT NULL UNIQUE,
-      series TEXT NOT NULL DEFAULT 'M', -- M | L
+      series TEXT NOT NULL DEFAULT 'M',
       challan_id TEXT REFERENCES challans(id),
       customer_id TEXT NOT NULL REFERENCES customers(id),
       salesperson_id TEXT NOT NULL REFERENCES users(id),
@@ -247,7 +248,7 @@ function initSchema(db: DatabaseSync) {
       irn_no TEXT DEFAULT '',
       ack_no TEXT DEFAULT '',
       irn_locked INTEGER NOT NULL DEFAULT 0,
-      dispatch_status TEXT NOT NULL DEFAULT 'CHECK_PACK', -- CHECK_PACK | LR_PENDING | ON_THE_WAY | DELIVERED
+      dispatch_status TEXT NOT NULL DEFAULT 'CHECK_PACK',
       transport TEXT DEFAULT '',
       lr_no TEXT DEFAULT '',
       cartons INTEGER NOT NULL DEFAULT 1,
@@ -283,7 +284,7 @@ function initSchema(db: DatabaseSync) {
       gst_total REAL NOT NULL,
       grand_total REAL NOT NULL,
       paid_amount REAL NOT NULL DEFAULT 0,
-      status TEXT NOT NULL DEFAULT 'IN_TRANSIT', -- IN_TRANSIT | INWARD_DONE
+      status TEXT NOT NULL DEFAULT 'IN_TRANSIT',
       freight_cost REAL NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
@@ -311,7 +312,7 @@ function initSchema(db: DatabaseSync) {
       qty INTEGER NOT NULL,
       reason TEXT NOT NULL,
       value_amount REAL NOT NULL,
-      status TEXT NOT NULL DEFAULT 'PENDING', -- PENDING | SETTLED
+      status TEXT NOT NULL DEFAULT 'PENDING',
       created_at TEXT NOT NULL
     );
 
@@ -319,11 +320,11 @@ function initSchema(db: DatabaseSync) {
       id TEXT PRIMARY KEY,
       adj_no TEXT NOT NULL UNIQUE,
       part_id TEXT NOT NULL REFERENCES parts(id),
-      adj_type TEXT NOT NULL, -- MARK_DAMAGED | STOCK_LESS | STOCK_MORE | DAMAGED_TO_GOOD | SCRAP_DAMAGED
+      adj_type TEXT NOT NULL,
       qty INTEGER NOT NULL,
       reason TEXT NOT NULL,
       value_amount REAL NOT NULL,
-      status TEXT NOT NULL DEFAULT 'POSTED', -- WAITING_APPROVAL | POSTED | REJECTED
+      status TEXT NOT NULL DEFAULT 'POSTED',
       created_by TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
@@ -349,7 +350,7 @@ function initSchema(db: DatabaseSync) {
       part_id TEXT NOT NULL REFERENCES parts(id),
       qty INTEGER NOT NULL DEFAULT 1,
       issue TEXT NOT NULL,
-      stage TEXT NOT NULL DEFAULT 'NEW', -- NEW | TO_SEND | WITH_SUPPLIER | CLOSED
+      stage TEXT NOT NULL DEFAULT 'NEW',
       resolution TEXT DEFAULT '',
       amount REAL NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
@@ -358,7 +359,7 @@ function initSchema(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS vouchers (
       id TEXT PRIMARY KEY,
       voucher_no TEXT NOT NULL UNIQUE,
-      voucher_type TEXT NOT NULL, -- RC | PY | EX | CT | JV | DN | CN | RF
+      voucher_type TEXT NOT NULL,
       voucher_date TEXT NOT NULL,
       party_name TEXT NOT NULL,
       account_name TEXT NOT NULL,

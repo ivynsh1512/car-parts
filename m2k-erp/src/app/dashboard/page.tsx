@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import ErpShell from '@/components/ErpShell';
 import { formatINR, formatLakhs } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import {
   ShoppingCart, ClipboardCheck, FileText, Truck, Package, AlertTriangle,
   TrendingUp, ArrowUpRight, Warehouse, Receipt, CheckCircle2
@@ -53,7 +54,7 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
 
   useEffect(() => {
-    fetch(`/api/dashboard?p=${period}`)
+    apiFetch(`/api/dashboard?p=${period}`)
       .then((r) => r.json())
       .then((d) => setData(d))
       .catch(() => {});

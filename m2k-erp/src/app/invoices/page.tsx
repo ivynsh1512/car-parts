@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ErpShell from '@/components/ErpShell';
 import { formatINR } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { ShieldAlert, Printer, Truck, FileCheck, X } from 'lucide-react';
 
 export default function InvoicesPage() {
@@ -13,7 +14,7 @@ export default function InvoicesPage() {
   const [msg, setMsg] = useState('');
 
   function load() {
-    fetch('/api/sales')
+    apiFetch('/api/sales')
       .then((r) => r.json())
       .then((d) => setInvoices(d.invoices || []))
       .catch(() => {});
@@ -25,7 +26,7 @@ export default function InvoicesPage() {
 
   async function generateIrn(invId: string) {
     setMsg('');
-    const res = await fetch('/api/sales', {
+    const res = await apiFetch('/api/sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'generate_irn', invoice_id: invId }),
@@ -41,7 +42,7 @@ export default function InvoicesPage() {
   }
 
   async function updateDispatch(invId: string, status: string) {
-    const res = await fetch('/api/sales', {
+    const res = await apiFetch('/api/sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'update_lr', invoice_id: invId, lr_no: lrInput, dispatch_status: status }),

@@ -4,6 +4,7 @@ import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ErpShell from '@/components/ErpShell';
 import { formatINR, exportToExcel, exportToCsv } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { Plus, Download, Tag, Ban, X } from 'lucide-react';
 
 function PartsContent() {
@@ -32,7 +33,7 @@ function PartsContent() {
     if (stockFilter) params.set('stock', stockFilter);
     if (q) params.set('q', q);
 
-    fetch(`/api/parts?${params.toString()}`)
+    apiFetch(`/api/parts?${params.toString()}`)
       .then((r) => r.json())
       .then((d) => {
         setParts(d.parts || []);
@@ -55,7 +56,7 @@ function PartsContent() {
     e.preventDefault();
     setErr('');
     setMsg('');
-    const res = await fetch('/api/parts', {
+    const res = await apiFetch('/api/parts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -78,7 +79,7 @@ function PartsContent() {
 
   async function deactivatePart(id: string, partNo: string) {
     if (!confirm(`Stop using part ${partNo}? It stays in old bills but will be hidden from search.`)) return;
-    const res = await fetch('/api/parts', {
+    const res = await apiFetch('/api/parts', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, action: 'deactivate' }),

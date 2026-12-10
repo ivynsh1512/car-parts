@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ErpShell from '@/components/ErpShell';
 import { formatINR } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { Plus, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface Customer {
@@ -59,7 +60,7 @@ export default function NewSalePage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    Promise.all([fetch('/api/sales').then((r) => r.json()), fetch('/api/parts').then((r) => r.json())])
+    Promise.all([apiFetch('/api/sales').then((r) => r.json()), apiFetch('/api/parts').then((r) => r.json())])
       .then(([sData, pData]) => {
         if (sData.customers) {
           setCustomers(sData.customers);
@@ -145,7 +146,7 @@ export default function NewSalePage() {
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/sales', {
+      const res = await apiFetch('/api/sales', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

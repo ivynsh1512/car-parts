@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ErpShell from '@/components/ErpShell';
 import { formatINR } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { Landmark, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function AccountsPage() {
@@ -22,7 +23,7 @@ export default function AccountsPage() {
   const [err, setErr] = useState('');
 
   function load() {
-    fetch('/api/accounts')
+    apiFetch('/api/accounts')
       .then((r) => r.json())
       .then((d) => {
         setVouchers(d.vouchers || []);
@@ -39,7 +40,7 @@ export default function AccountsPage() {
     e.preventDefault();
     setErr('');
     setMsg('');
-    const res = await fetch('/api/accounts', {
+    const res = await apiFetch('/api/accounts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -59,7 +60,7 @@ export default function AccountsPage() {
   }
 
   async function markReconciled(id: string) {
-    await fetch('/api/accounts', {
+    await apiFetch('/api/accounts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'reconcile_voucher', id }),

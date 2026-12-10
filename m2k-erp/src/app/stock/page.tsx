@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ErpShell from '@/components/ErpShell';
 import { formatINR } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { Warehouse, ArrowLeftRight, AlertTriangle } from 'lucide-react';
 
 export default function StockPage() {
@@ -16,7 +17,7 @@ export default function StockPage() {
   const [err, setErr] = useState('');
 
   function load() {
-    fetch('/api/stock')
+    apiFetch('/api/stock')
       .then((r) => r.json())
       .then((d) => {
         setRacks(d.racks || []);
@@ -38,7 +39,7 @@ export default function StockPage() {
     e.preventDefault();
     setErr('');
     setMsg('');
-    const res = await fetch('/api/stock', {
+    const res = await apiFetch('/api/stock', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'adjustment', ...adjForm }),

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ErpShell from '@/components/ErpShell';
 import { formatINR } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { Users, ShieldCheck, Plus, X, AlertCircle } from 'lucide-react';
 
 export default function CustomersPage() {
@@ -15,7 +16,7 @@ export default function CustomersPage() {
   const [msg, setMsg] = useState('');
 
   function load() {
-    fetch('/api/customers')
+    apiFetch('/api/customers')
       .then((r) => r.json())
       .then((d) => {
         setCustomers(d.customers || []);
@@ -31,7 +32,7 @@ export default function CustomersPage() {
   async function createCustomer(e: React.FormEvent) {
     e.preventDefault();
     setErr('');
-    const res = await fetch('/api/customers', {
+    const res = await apiFetch('/api/customers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'create_customer', ...form }),
@@ -48,7 +49,7 @@ export default function CustomersPage() {
   }
 
   async function advanceWarranty(id: string, stage: string) {
-    await fetch('/api/customers', {
+    await apiFetch('/api/customers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'warranty_transition', claim_id: id, stage }),

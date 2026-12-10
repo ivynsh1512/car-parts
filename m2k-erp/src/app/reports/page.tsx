@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ErpShell from '@/components/ErpShell';
 import { formatINR, exportToExcel, exportToCsv } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { Download } from 'lucide-react';
 
 export default function ReportsPage() {
@@ -10,7 +11,7 @@ export default function ReportsPage() {
   const [st, setSt] = useState<Record<string, number> | null>(null);
 
   useEffect(() => {
-    fetch('/api/accounts')
+    apiFetch('/api/accounts')
       .then((r) => r.json())
       .then((d) => {
         setGst(d.gstSummary || null);

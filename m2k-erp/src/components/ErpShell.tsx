@@ -9,6 +9,7 @@ import {
   FileText, ClipboardList, Receipt, ShieldCheck, ArrowLeftRight, BarChart3, Send
 } from 'lucide-react';
 import { formatINR } from '@/lib/format';
+import { apiFetch, setStoredToken } from '@/lib/api';
 
 export interface AuthUser {
   id: string;
@@ -109,9 +110,10 @@ export default function ErpShell({
   const [aiBusy, setAiBusy] = useState(false);
 
   useEffect(() => {
-    fetch('/api/auth/me')
+    apiFetch('/api/auth/me')
       .then((r) => {
         if (r.status === 401) {
+          setStoredToken('');
           router.replace('/');
           return null;
         }
@@ -145,7 +147,7 @@ export default function ErpShell({
       return;
     }
     const t = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(q)}`)
+      apiFetch(`/api/search?q=${encodeURIComponent(q)}`)
         .then((r) => r.json())
         .then((d) => setSearchRes(d))
         .catch(() => {});
@@ -154,7 +156,8 @@ export default function ErpShell({
   }, [searchQ]);
 
   async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    setStoredToken('');
+    await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     router.replace('/');
   }
 
@@ -166,7 +169,7 @@ export default function ErpShell({
     setAiInput('');
     setAiBusy(true);
     try {
-      const res = await fetch('/api/ai', {
+      const res = await apiFetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),

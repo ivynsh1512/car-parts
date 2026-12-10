@@ -6,3 +6,5 @@ dist/
 m2k-erp/data/*.sqlite*
 .DS_Store
 Thumbs.db
+.wrangler/
+m2k-worker/.wrangler/

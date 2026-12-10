@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ErpShell from '@/components/ErpShell';
 import { formatINR } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { PackageCheck, Truck, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export default function PurchasePage() {
@@ -17,7 +18,7 @@ export default function PurchasePage() {
   const [err, setErr] = useState('');
 
   function load() {
-    Promise.all([fetch('/api/purchase').then((r) => r.json()), fetch('/api/parts').then((r) => r.json())])
+    Promise.all([apiFetch('/api/purchase').then((r) => r.json()), apiFetch('/api/parts').then((r) => r.json())])
       .then(([pData, catData]) => {
         setSuppliers(pData.suppliers || []);
         setBills(pData.bills || []);
@@ -39,7 +40,7 @@ export default function PurchasePage() {
     e.preventDefault();
     setErr('');
     setMsg('');
-    const res = await fetch('/api/purchase', {
+    const res = await apiFetch('/api/purchase', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -63,7 +64,7 @@ export default function PurchasePage() {
 
   async function inwardBill(billId: string) {
     setMsg('');
-    const res = await fetch('/api/purchase', {
+    const res = await apiFetch('/api/purchase', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'inward_grn', bill_id: billId, freight_cost: 850 }),
@@ -75,7 +76,7 @@ export default function PurchasePage() {
   }
 
   async function settleClaim(claimId: string) {
-    const res = await fetch('/api/purchase', {
+    const res = await apiFetch('/api/purchase', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'settle_claim', claim_id: claimId }),

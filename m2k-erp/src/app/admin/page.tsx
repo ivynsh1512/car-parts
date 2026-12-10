@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import ErpShell from '@/components/ErpShell';
 import { formatINR } from '@/lib/format';
+import { apiFetch } from '@/lib/api';
 import { ShieldCheck, Check, X, Lock, Activity } from 'lucide-react';
 
 export default function AdminPage() {
@@ -16,7 +17,7 @@ export default function AdminPage() {
   const [msg, setMsg] = useState('');
 
   function load() {
-    fetch('/api/accounts')
+    apiFetch('/api/accounts')
       .then((r) => r.json())
       .then((d) => {
         setApprovals(d.approvals || { pendingOrders: [], pendingAdjustments: [] });
@@ -32,7 +33,7 @@ export default function AdminPage() {
   }, []);
 
   async function decide(kind: 'order' | 'adjustment', id: string, decision: 'APPROVE' | 'REJECT') {
-    const res = await fetch('/api/accounts', {
+    const res = await apiFetch('/api/accounts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'decide_approval', kind, id, decision }),
@@ -46,7 +47,7 @@ export default function AdminPage() {
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault();
     if (!settings) return;
-    const res = await fetch('/api/accounts', {
+    const res = await apiFetch('/api/accounts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'update_settings', ...settings }),

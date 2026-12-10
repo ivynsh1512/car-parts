@@ -54,7 +54,11 @@ export async function POST(req: NextRequest) {
   ).run(String(user.name), 'LOGIN', 'User', String(user.id), `Logged in as ${user.role_name}`, new Date().toISOString());
 
   const token = signSessionToken(String(user.id));
-  const res = NextResponse.json({ ok: true, user: { id: user.id, name: user.name, roleName: user.role_name } });
+  const res = NextResponse.json({
+    ok: true,
+    token,
+    user: { id: user.id, name: user.name, roleName: user.role_name },
+  });
   res.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
