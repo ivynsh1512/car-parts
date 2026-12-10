@@ -6,8 +6,8 @@ import ErpShell from '@/components/ErpShell';
 import { formatINR, formatLakhs } from '@/lib/format';
 import { apiFetch } from '@/lib/api';
 import {
-  ShoppingCart, ClipboardCheck, FileText, Truck, Package, AlertTriangle,
-  TrendingUp, ArrowUpRight, Warehouse, Receipt, CheckCircle2
+  ShoppingCart, ClipboardCheck, Truck, Package, AlertTriangle,
+  TrendingUp, ArrowUpRight, Warehouse, Receipt, CheckCircle2, Sparkles
 } from 'lucide-react';
 
 interface DashboardData {
@@ -52,6 +52,7 @@ interface DashboardData {
 export default function DashboardPage() {
   const [period, setPeriod] = useState<'d' | 'm' | 'y'>('m');
   const [data, setData] = useState<DashboardData | null>(null);
+  const [aiRecs, setAiRecs] = useState<Array<{ priority: string; title: string; detail: string; href: string; cta: string }>>([]);
 
   useEffect(() => {
     apiFetch(`/api/dashboard?p=${period}`)
@@ -59,6 +60,15 @@ export default function DashboardPage() {
       .then((d) => setData(d))
       .catch(() => {});
   }, [period]);
+
+  useEffect(() => {
+    apiFetch('/api/ai')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.recommendations) setAiRecs(d.recommendations);
+      })
+      .catch(() => {});
+  }, []);
 
   const maxChart = data?.chartDays?.length ? Math.max(...data.chartDays.map((c) => c.amount), 1) : 1;
 
@@ -206,6 +216,46 @@ export default function DashboardPage() {
               </Link>
             )}
           </div>
+
+          {/* AI Today's Recommended Actions */}
+          {aiRecs.length > 0 && (
+            <div className="bg-gradient-to-r from-sky-50 via-white to-indigo-50/70 rounded-2xl border border-sky-200/80 p-5 shadow-2xs">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-sky-600" /> AI Today&apos;s Recommended Actions
+                </h2>
+                <span className="text-[11px] font-semibold text-sky-700 bg-white px-2.5 py-0.5 rounded-full border border-sky-200">
+                  Live Priority Brief
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {aiRecs.slice(0, 3).map((rec) => (
+                  <Link
+                    key={rec.title}
+                    href={rec.href}
+                    className="bg-white rounded-xl border border-slate-200/90 p-3.5 hover:border-sky-400 hover:shadow-xs transition-all flex flex-col justify-between gap-2"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                            rec.priority === 'high' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {rec.priority}
+                        </span>
+                        <span className="text-[11px] font-semibold text-sky-700 flex items-center gap-0.5">
+                          {rec.cta} <ArrowUpRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-slate-900">{rec.title}</div>
+                      <div className="text-[11px] text-slate-500 mt-1 line-clamp-2">{rec.detail}</div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Orders Moving Pipeline */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">

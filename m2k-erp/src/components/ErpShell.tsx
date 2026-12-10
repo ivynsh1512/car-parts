@@ -134,9 +134,8 @@ export default function ErpShell({
     router.replace('/');
   }
 
-  async function handleAiSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const prompt = aiInput.trim();
+  async function sendAiPrompt(text: string) {
+    const prompt = text.trim();
     if (!prompt || aiBusy) return;
     setAiMessages((prev) => [...prev, { role: 'user', text: prompt }]);
     setAiInput('');
@@ -152,6 +151,11 @@ export default function ErpShell({
     } finally {
       setAiBusy(false);
     }
+  }
+
+  async function handleAiSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await sendAiPrompt(aiInput);
   }
 
   async function handleBarcodeFind(e: React.FormEvent) {
@@ -444,11 +448,18 @@ export default function ErpShell({
 
             <div className="p-3 border-t border-slate-200 bg-white space-y-2">
               <div className="flex flex-wrap gap-1.5">
-                {['Low stock & reorder', 'Overdue customers', 'Monthly profit', 'Pending approvals'].map((chip) => (
+                {[
+                  "Today's action plan",
+                  'Profit & Loss analysis',
+                  'Accounting & GST summary',
+                  'Low stock & reorder',
+                  'Overdue collections',
+                ].map((chip) => (
                   <button
                     key={chip}
-                    onClick={() => setAiInput(chip)}
-                    className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 font-medium"
+                    type="button"
+                    onClick={() => sendAiPrompt(chip)}
+                    className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 font-medium transition-colors"
                   >
                     {chip}
                   </button>
