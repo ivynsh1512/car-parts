@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, ArrowRight, Wrench, Delete, Eye, EyeOff } from 'lucide-react';
 import { apiFetch, setStoredToken } from '@/lib/api';
+import { useAuth } from '@/components/AuthContext';
 
 interface DemoUser {
   id: string;
@@ -24,13 +25,14 @@ const DEMO_PINS: Record<string, string> = {
 
 export default function LoginPage() {
   const router = useRouter();
+  const { user, refreshUser } = useAuth();
   const [users, setUsers] = useState<DemoUser[]>([
-    { id: 'u1', name: 'Admin', username: 'admin', role_name: 'Admin', avatar_color: '#4f46e5' },
-    { id: 'u2', name: 'Account', username: 'account', role_name: 'Accountant', avatar_color: '#0284c7' },
-    { id: 'u3', name: 'Jignesh', username: 'jignesh', role_name: 'Salesperson', avatar_color: '#059669' },
-    { id: 'u4', name: 'Mahesh', username: 'mahesh', role_name: 'Warehouse staff', avatar_color: '#d97706' },
-    { id: 'u5', name: 'Ketan', username: 'ketan', role_name: 'Purchase manager', avatar_color: '#7c3aed' },
-    { id: 'u6', name: 'Vipul', username: 'vipul', role_name: 'Salesperson', avatar_color: '#0d9488' },
+    { id: 'u1', name: 'Admin', username: 'admin', role_name: 'Admin', avatar_color: '#0284c7' },
+    { id: 'u2', name: 'Rohan', username: 'rohan', role_name: 'Accountant', avatar_color: '#2563eb' },
+    { id: 'u3', name: 'Aarav', username: 'aarav', role_name: 'Salesperson', avatar_color: '#059669' },
+    { id: 'u4', name: 'Vikram', username: 'vikram', role_name: 'Warehouse staff', avatar_color: '#d97706' },
+    { id: 'u5', name: 'Nikhil', username: 'nikhil', role_name: 'Purchase manager', avatar_color: '#7c3aed' },
+    { id: 'u6', name: 'Karan', username: 'karan', role_name: 'Salesperson', avatar_color: '#0d9488' },
   ]);
   const [selectedId, setSelectedId] = useState<string>('u1');
   const [pin, setPin] = useState('');
@@ -40,19 +42,17 @@ export default function LoginPage() {
   const pinRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    apiFetch('/api/auth/me')
-      .then((r) => {
-        if (r.ok) router.replace('/dashboard');
-      })
-      .catch(() => {});
-
+    if (user) {
+      router.replace('/dashboard');
+      return;
+    }
     apiFetch('/api/auth/login')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.users?.length) setUsers(d.users);
       })
       .catch(() => {});
-  }, [router]);
+  }, [user, router]);
 
   async function submitLogin(userId: string, enteredPin: string) {
     if (!userId || !enteredPin || busy) return;
@@ -72,6 +72,7 @@ export default function LoginPage() {
         return;
       }
       if (d.token) setStoredToken(d.token);
+      await refreshUser();
       router.push('/dashboard');
     } catch {
       setError('Cannot reach ERP API server. Please check connection.');
@@ -92,62 +93,56 @@ export default function LoginPage() {
   const activeUser = users.find((u) => u.id === selectedId);
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col lg:flex-row">
-      {/* Compact Mobile Header + Desktop Hero */}
-      <div className="lg:w-5/12 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white px-5 py-4 sm:p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex items-center justify-between lg:justify-start gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
-              <Wrench className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+    <div className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-indigo-50 flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-4xl bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Light Airy Brand Panel */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-sky-50 to-indigo-50/70 p-6 sm:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200/80">
+          <div className="flex items-center justify-between lg:justify-start gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-sky-600 flex items-center justify-center shadow-sm text-white">
+                <Wrench className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold tracking-tight text-base text-slate-900">M2K ENTERPRISES</div>
+                <div className="text-xs text-sky-700 font-medium">Force Motors Spare Parts</div>
+              </div>
             </div>
-            <div>
-              <div className="font-bold tracking-wide text-sm sm:text-base">M2K ENTERPRISES</div>
-              <div className="text-[11px] text-indigo-300">Force Motors Spare Parts · Ahmedabad</div>
+            <span className="lg:hidden px-2.5 py-0.5 rounded-full bg-white border border-sky-200 text-[10px] font-semibold text-sky-700">
+              Ahmedabad · GJ
+            </span>
+          </div>
+
+          <div className="hidden lg:block my-8 space-y-4">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-sky-200 text-sky-700 text-xs font-semibold shadow-2xs">
+              <ShieldCheck className="w-3.5 h-3.5" /> GSTIN 24BUSPS1823E1ZI
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 leading-snug">
+              Wholesale Spares,<br />
+              <span className="text-sky-600">Rack to Balance Sheet.</span>
+            </h1>
+            <p className="text-slate-600 text-xs leading-relaxed">
+              Manage Force Motors spare parts, dealer credit limits, rack-ordered picking, GRN landed costs, GST returns, and AI inventory insights in one workspace.
+            </p>
+          </div>
+
+          <div className="hidden lg:grid grid-cols-2 gap-3 pt-4 border-t border-slate-200/80 text-[11px]">
+            <div className="bg-white/80 p-2.5 rounded-xl border border-slate-200/60">
+              <div className="text-slate-500">Cloud Database</div>
+              <div className="font-bold text-slate-800 mt-0.5">Cloudflare D1 Edge</div>
+            </div>
+            <div className="bg-white/80 p-2.5 rounded-xl border border-slate-200/60">
+              <div className="text-slate-500">Access Control</div>
+              <div className="font-bold text-slate-800 mt-0.5">5-Role Server RBAC</div>
             </div>
           </div>
-          <span className="lg:hidden px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-[10px] font-semibold text-indigo-200">
-            GSTIN 24BUSPS1823E1ZI
-          </span>
         </div>
 
-        <div className="hidden lg:block relative z-10 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-medium">
-            <ShieldCheck className="w-3.5 h-3.5" /> Enterprise Wholesale ERP · GSTIN 24BUSPS1823E1ZI
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight leading-tight">
-            Every part, its rack,<br />
-            <span className="text-indigo-400">and its true margin.</span>
-          </h1>
-          <p className="text-slate-300 text-sm max-w-md leading-relaxed">
-            Order-to-Cash, Rack-Ordered Picking, Purchase Landed-Cost GRN, Double-Entry Accounting, GST Compliance, and AI Business Intelligence.
-          </p>
-        </div>
-
-        <div className="hidden lg:grid relative z-10 grid-cols-3 gap-4 pt-6 border-t border-white/10 text-xs">
-          <div>
-            <div className="text-slate-400">Edge Database</div>
-            <div className="font-semibold text-white mt-0.5">Cloudflare D1 / SQLite</div>
-          </div>
-          <div>
-            <div className="text-slate-400">Security</div>
-            <div className="font-semibold text-white mt-0.5">HMAC + RBAC</div>
-          </div>
-          <div>
-            <div className="text-slate-400">Compliance</div>
-            <div className="font-semibold text-white mt-0.5">GST + IRN Lock</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Login Card — Always Above the Fold on Mobile */}
-      <div className="flex-1 bg-slate-50 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-7 space-y-5">
+        {/* Right PIN Sign-In */}
+        <div className="lg:col-span-7 p-5 sm:p-8 space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Staff PIN Sign-In</h2>
-              <p className="text-xs text-slate-500">Select profile & enter 4-digit PIN</p>
+              <h2 className="text-lg font-bold text-slate-900">Staff Sign-In</h2>
+              <p className="text-xs text-slate-500">Choose your profile and enter 4-digit PIN</p>
             </div>
             {activeUser && (
               <button
@@ -157,15 +152,14 @@ export default function LoginPage() {
                   setPin(demoPin);
                   submitLogin(activeUser.id, demoPin);
                 }}
-                className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold transition-colors"
+                className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold transition-colors border border-sky-200/70"
               >
-                Quick Fill ({DEMO_PINS[activeUser.id] || '1111'})
+                Quick Sign-In ({DEMO_PINS[activeUser.id] || '1111'})
               </button>
             )}
           </div>
 
-          {/* Staff Selector */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {users.map((u) => {
               const active = selectedId === u.id;
               return (
@@ -180,7 +174,7 @@ export default function LoginPage() {
                   }}
                   className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
                     active
-                      ? 'border-indigo-600 bg-indigo-50/80 ring-2 ring-indigo-600/20'
+                      ? 'border-sky-600 bg-sky-50/70 ring-2 ring-sky-600/15'
                       : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
@@ -199,17 +193,16 @@ export default function LoginPage() {
             })}
           </div>
 
-          {/* 4-Box Visual PIN Display + Hidden Input */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               submitLogin(selectedId, pin);
             }}
-            className="space-y-4"
+            className="space-y-3.5"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-700">
-                Enter PIN for <span className="text-indigo-700">{activeUser?.name}</span>
+                PIN for <span className="text-sky-700">{activeUser?.name}</span>
               </span>
               <button
                 type="button"
@@ -244,11 +237,11 @@ export default function LoginPage() {
                   return (
                     <div
                       key={idx}
-                      className={`h-12 rounded-xl border-2 flex items-center justify-center text-lg font-mono font-bold transition-all cursor-text ${
+                      className={`h-11 rounded-xl border-2 flex items-center justify-center text-lg font-mono font-bold transition-all cursor-text ${
                         ch
-                          ? 'border-indigo-600 bg-indigo-50/40 text-slate-900'
+                          ? 'border-sky-600 bg-sky-50/40 text-slate-900'
                           : isCurrent
-                          ? 'border-indigo-400 bg-white ring-2 ring-indigo-500/15'
+                          ? 'border-sky-400 bg-white ring-2 ring-sky-500/15'
                           : 'border-slate-200 bg-slate-50 text-slate-400'
                       }`}
                     >
@@ -259,8 +252,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Compact Touch/Click Numeric Keypad */}
-            <div className="grid grid-cols-3 gap-2 pt-1">
+            <div className="grid grid-cols-3 gap-2">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
                 <button
                   key={d}
@@ -304,9 +296,9 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy || pin.length < 4}
-              className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-xs"
             >
-              {busy ? 'Verifying PIN...' : 'Unlock Workspace'}
+              {busy ? 'Verifying PIN...' : 'Open Workspace'}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

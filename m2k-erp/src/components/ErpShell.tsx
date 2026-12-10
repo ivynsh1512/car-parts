@@ -5,22 +5,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, ShoppingCart, Package, Warehouse, Truck, Users, BookOpen,
-  Settings, Search, ScanBarcode, Bell, Sparkles, LogOut, Menu, X, ChevronRight,
-  FileText, ClipboardList, Receipt, ShieldCheck, ArrowLeftRight, BarChart3, Send
+  Search, ScanBarcode, Bell, Sparkles, LogOut, Menu, X,
+  FileText, ClipboardList, ShieldCheck, BarChart3, Send, Wrench
 } from 'lucide-react';
 import { formatINR } from '@/lib/format';
-import { apiFetch, setStoredToken } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
+import { useAuth, AuthUser } from '@/components/AuthContext';
 
-export interface AuthUser {
-  id: string;
-  name: string;
-  username: string;
-  roleName: string;
-  maxDiscountPct: number;
-  monthlyTarget: number;
-  avatarColor: string;
-  permissions: Record<string, boolean>;
-}
+export type { AuthUser };
 
 interface NavGroup {
   label: string;
@@ -87,21 +79,16 @@ export default function ErpShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [approvalsCount, setApprovalsCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const { user, approvalsCount, loading, clearUser } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Search state
   const [searchQ, setSearchQ] = useState('');
   const [searchRes, setSearchRes] = useState<{ parts: Array<Record<string, unknown>>; customers: Array<Record<string, unknown>> } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Barcode modal
   const [scanOpen, setScanOpen] = useState(false);
   const [scanCode, setScanCode] = useState('');
 
-  // AI Copilot drawer
   const [aiOpen, setAiOpen] = useState(false);
   const [aiInput, setAiInput] = useState('');
   const [aiMessages, setAiMessages] = useState<Array<{ role: 'user' | 'ai'; text: string }>>([
@@ -110,24 +97,10 @@ export default function ErpShell({
   const [aiBusy, setAiBusy] = useState(false);
 
   useEffect(() => {
-    apiFetch('/api/auth/me')
-      .then((r) => {
-        if (r.status === 401) {
-          setStoredToken('');
-          router.replace('/');
-          return null;
-        }
-        return r.json();
-      })
-      .then((d) => {
-        if (d?.user) {
-          setUser(d.user);
-          setApprovalsCount(d.approvalsCount || 0);
-        }
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [router]);
+    if (!loading && !user) {
+      router.replace('/');
+    }
+  }, [loading, user, router]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -156,8 +129,8 @@ export default function ErpShell({
   }, [searchQ]);
 
   async function handleLogout() {
-    setStoredToken('');
     await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    clearUser();
     router.replace('/');
   }
 
@@ -192,28 +165,33 @@ export default function ErpShell({
   if (loading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="flex items-center gap-3 text-slate-500 text-sm font-medium">
-          <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-          Loading M2K ENTERPRISES ERP...
+        <div className="flex items-center gap-3 text-slate-600 text-sm font-medium bg-white px-5 py-3 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="w-4 h-4 border-2 border-sky-600 border-t-transparent rounded-full animate-spin" />
+          Loading M2K ENTERPRISES...
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
-      {/* Desktop Sidebar */}
+    <div className="min-h-screen flex bg-slate-50/80 text-slate-900">
+      {/* Crisp Light Sidebar */}
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-100 flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+        className={`no-print fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 text-slate-700 flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-          <Link href="/dashboard" className="block">
-            <div className="text-sm font-bold tracking-wide text-white">M2K ENTERPRISES</div>
-            <div className="text-[11px] text-indigo-300 font-medium">Force Motors Spare Parts</div>
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <Link href="/dashboard" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-sky-600 flex items-center justify-center text-white shadow-xs">
+              <Wrench className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-sm font-bold tracking-tight text-slate-900">M2K ENTERPRISES</div>
+              <div className="text-[11px] text-sky-700 font-medium">Force Motors Spares</div>
+            </div>
           </Link>
-          <button onClick={() => setMobileOpen(false)} className="lg:hidden text-slate-400 hover:text-white">
+          <button onClick={() => setMobileOpen(false)} className="lg:hidden text-slate-400 hover:text-slate-700">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -224,7 +202,7 @@ export default function ErpShell({
             if (visibleItems.length === 0) return null;
             return (
               <div key={grp.label}>
-                <div className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {grp.label}
                 </div>
                 <div className="space-y-0.5">
@@ -235,14 +213,14 @@ export default function ErpShell({
                         key={item.href}
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                           active
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                            ? 'bg-sky-50 text-sky-700 border border-sky-200/80 shadow-2xs'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
                         }`}
                       >
                         <span className="flex items-center gap-2.5">
-                          {item.icon}
+                          <span className={active ? 'text-sky-600' : 'text-slate-400'}>{item.icon}</span>
                           {item.label}
                         </span>
                         {item.href === '/admin' && approvalsCount > 0 && (
@@ -259,22 +237,22 @@ export default function ErpShell({
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-800 bg-slate-950/40">
-          <div className="flex items-center gap-3 px-2 py-1.5">
+        <div className="p-3 border-t border-slate-100 bg-slate-50/70">
+          <div className="flex items-center gap-2.5 px-2 py-1.5">
             <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-xs shrink-0"
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-2xs"
               style={{ backgroundColor: user.avatarColor }}
             >
               {user.name.charAt(0)}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-white truncate">{user.name}</div>
-              <div className="text-[11px] text-slate-400 truncate">{user.roleName}</div>
+              <div className="text-xs font-bold text-slate-900 truncate">{user.name}</div>
+              <div className="text-[11px] text-slate-500 truncate">{user.roleName}</div>
             </div>
             <button
               onClick={handleLogout}
               title="Switch Login / Logout"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -284,12 +262,11 @@ export default function ErpShell({
 
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        {/* Top Command Header */}
         <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100"
               aria-label="Open menu"
             >
               <Menu className="w-4 h-4" />
@@ -304,8 +281,7 @@ export default function ErpShell({
             </div>
           </div>
 
-          {/* Search + Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="relative hidden md:block w-72 lg:w-80">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -319,7 +295,7 @@ export default function ErpShell({
                   }
                 }}
                 placeholder="Search part, OEM, party... (Ctrl+K)"
-                className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-400 rounded-lg outline-none transition-all"
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-100 border border-transparent focus:bg-white focus:border-sky-400 rounded-xl outline-none transition-all"
               />
               {searchRes && (searchRes.parts.length > 0 || searchRes.customers.length > 0) && (
                 <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50 max-h-80 overflow-y-auto">
@@ -331,10 +307,10 @@ export default function ErpShell({
                         setSearchQ('');
                         router.push(`/parts?q=${encodeURIComponent(String(p.part_no))}`);
                       }}
-                      className="w-full text-left px-3 py-2 hover:bg-indigo-50 flex items-center justify-between border-b border-slate-100 last:border-0"
+                      className="w-full text-left px-3 py-2 hover:bg-sky-50 flex items-center justify-between border-b border-slate-100 last:border-0"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-mono font-semibold text-indigo-700">{String(p.part_no)}</div>
+                        <div className="text-xs font-mono font-semibold text-sky-700">{String(p.part_no)}</div>
                         <div className="text-xs text-slate-700 truncate">{String(p.name)}</div>
                       </div>
                       <div className="text-right shrink-0 ml-2">
@@ -366,7 +342,7 @@ export default function ErpShell({
 
             <button
               onClick={() => setScanOpen(true)}
-              className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               title="Scan Barcode / USB Scanner"
             >
               <ScanBarcode className="w-4 h-4" />
@@ -375,7 +351,7 @@ export default function ErpShell({
             {user.roleName === 'Admin' && (
               <Link
                 href="/admin"
-                className="relative p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+                className="relative p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100"
                 title="Pending Approvals"
               >
                 <Bell className="w-4 h-4" />
@@ -389,7 +365,7 @@ export default function ErpShell({
 
             <button
               onClick={() => setAiOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">AI Copilot</span>
@@ -397,17 +373,16 @@ export default function ErpShell({
           </div>
         </header>
 
-        {/* Page Body */}
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">{children}</main>
       </div>
 
       {/* Barcode Modal */}
       {scanOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 border border-slate-200">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                <ScanBarcode className="w-5 h-5 text-indigo-600" /> Scan Part Barcode
+                <ScanBarcode className="w-5 h-5 text-sky-600" /> Scan Part Barcode
               </h3>
               <button onClick={() => setScanOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="w-5 h-5" />
@@ -421,10 +396,10 @@ export default function ErpShell({
                 autoFocus
                 value={scanCode}
                 onChange={(e) => setScanCode(e.target.value)}
-                placeholder="e.g. A000026050470 or 890003824877"
-                className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-indigo-500 font-mono"
+                placeholder="e.g. FM-ENG-1042 or 890..."
+                className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:border-sky-500 font-mono"
               />
-              <button className="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700">
+              <button className="px-4 py-2 bg-sky-600 text-white text-sm font-semibold rounded-xl hover:bg-sky-700">
                 Find
               </button>
             </form>
@@ -434,17 +409,19 @@ export default function ErpShell({
 
       {/* AI Business Copilot Drawer */}
       {aiOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex justify-end">
+        <div className="fixed inset-0 z-50 bg-slate-900/25 flex justify-end">
           <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col border-l border-slate-200">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-indigo-600 to-violet-600 text-white">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-sky-50">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
                 <div>
-                  <div className="font-bold text-sm">M2K AI Business Copilot</div>
-                  <div className="text-[11px] text-indigo-100">RBAC-Enforced · Live SQLite Data ({user.roleName})</div>
+                  <div className="font-bold text-sm text-slate-900">M2K AI Business Copilot</div>
+                  <div className="text-[11px] text-slate-500">RBAC-Enforced · Live D1 Data ({user.roleName})</div>
                 </div>
               </div>
-              <button onClick={() => setAiOpen(false)} className="text-white/80 hover:text-white">
+              <button onClick={() => setAiOpen(false)} className="text-slate-400 hover:text-slate-700">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -455,7 +432,7 @@ export default function ErpShell({
                   key={idx}
                   className={`p-3 rounded-xl text-xs whitespace-pre-line leading-relaxed ${
                     m.role === 'user'
-                      ? 'bg-indigo-600 text-white ml-8'
+                      ? 'bg-sky-600 text-white ml-8'
                       : 'bg-white text-slate-800 border border-slate-200 mr-6 shadow-2xs'
                   }`}
                 >
@@ -471,7 +448,7 @@ export default function ErpShell({
                   <button
                     key={chip}
                     onClick={() => setAiInput(chip)}
-                    className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-medium"
+                    className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 font-medium"
                   >
                     {chip}
                   </button>
@@ -482,12 +459,12 @@ export default function ErpShell({
                   value={aiInput}
                   onChange={(e) => setAiInput(e.target.value)}
                   placeholder="Ask M2K AI..."
-                  className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-indigo-500"
+                  className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:border-sky-500"
                 />
                 <button
                   type="submit"
                   disabled={aiBusy}
-                  className="px-3 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                  className="px-3 py-2 bg-sky-600 text-white rounded-xl hover:bg-sky-700 disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
                 </button>

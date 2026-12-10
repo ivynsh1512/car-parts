@@ -158,9 +158,9 @@ function PartsContent() {
               className="px-3 py-1.5 text-xs border border-indigo-200 bg-indigo-50 text-indigo-800 font-semibold rounded-lg"
             >
               <option value={0}>Price List: MRP Only</option>
-              <option value={10}>Sardar Travels (10% off)</option>
-              <option value={15}>New Bharat Auto (15% off)</option>
-              <option value={18}>Sorath Auto (18% off)</option>
+              <option value={10}>Gujarat Fleet Spares (10% off)</option>
+              <option value={15}>Baroda Transport Co. (15% off)</option>
+              <option value={18}>Surat Commercial Motors (18% off)</option>
             </select>
           </div>
 

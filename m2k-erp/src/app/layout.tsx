@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { AuthProvider } from '@/components/AuthContext';
 
 const sans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -22,7 +23,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN" className={`${sans.variable} ${mono.variable}`}>
-      <body className="bg-slate-50 text-slate-900 antialiased font-sans">{children}</body>
+      <body className="bg-slate-50 text-slate-900 antialiased font-sans">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }
