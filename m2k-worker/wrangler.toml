@@ -5,7 +5,7 @@ compatibility_date = "2025-02-14"
 [[d1_databases]]
 binding = "DB"
 database_name = "m2k-erp-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "48148a9a-13a4-4bf8-87c8-5905c866749c"
 
 [vars]
 ERP_SESSION_SECRET = "m2k-enterprises-edge-hmac-secret-2026"
