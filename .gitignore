@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+dist/
+.env*
+m2k-erp/data/*.sqlite*
+.DS_Store
+Thumbs.db
